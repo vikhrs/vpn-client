@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT="$(pwd)"
 command -v gradle >/dev/null || {
-  echo "Install Gradle 8.11.1 and ensure 'gradle' is on PATH." >&2
+  echo "Install Gradle 9.5.0 and ensure 'gradle' is on PATH." >&2
   exit 1
 }
 command -v flutter >/dev/null || {
@@ -15,8 +15,8 @@ if [[ -z "${ANDROID_HOME:-}" ]]; then
   exit 1
 fi
 
-gradle --version | grep -q "Gradle 8.11.1" || {
-  echo "This project expects Gradle 8.11.1." >&2
+gradle --version | grep -q "Gradle 9.5.0" || {
+  echo "This project expects Gradle 9.5.0." >&2
   exit 1
 }
 
@@ -33,7 +33,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
   cd "$TMP_DIR"
   printf "rootProject.name = 'wrapper-bootstrap'\n" > settings.gradle
   printf "// Empty bootstrap project.\n" > build.gradle
-  gradle wrapper --gradle-version 8.11.1 --distribution-type bin --no-daemon
+  gradle wrapper --gradle-version 9.5.0 --distribution-type bin --no-daemon
 )
 cp "$TMP_DIR/gradlew" "$ROOT/android/gradlew"
 cp "$TMP_DIR/gradlew.bat" "$ROOT/android/gradlew.bat"
