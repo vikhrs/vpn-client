@@ -96,7 +96,23 @@ jobs:
           ./scripts/bootstrap_android_wrapper.sh
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
-      - run: flutter build apk --release
+      - name: Build Android APK with retry for Maven Central rate limits
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4; do
+            echo "Android APK build attempt $attempt/4"
+            if flutter build apk --release; then
+              exit 0
+            fi
+            if [[ "$attempt" -lt 4 ]]; then
+              delay=$((attempt * 30))
+              echo "Gradle dependency download failed; retrying in ${delay}s."
+              sleep "$delay"
+            fi
+          done
+          echo "Android APK build failed after 4 attempts." >&2
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: splendvpn-android-apk
