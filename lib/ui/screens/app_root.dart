@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:splend_vpn/data/models/subscription.dart';
 import 'package:splend_vpn/data/services/storage_service.dart';
 import 'package:splend_vpn/ui/screens/home_screen.dart';
