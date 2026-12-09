@@ -1,10 +1,49 @@
 import 'package:flutter/material.dart';
 import 'package:splend_vpn/core/theme/app_themes.dart';
 import 'package:splend_vpn/core/theme/theme_provider.dart';
+import 'package:splend_vpn/data/services/routing_settings.dart';
 import 'package:splend_vpn/ui/screens/split_tunnel_screen.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  final _routingPreferences = RoutingModePreferences();
+  bool _bypassRussia = false;
+  bool _routingLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRoutingPreference();
+  }
+
+  Future<void> _loadRoutingPreference() async {
+    final enabled = await _routingPreferences.isRussiaBypassEnabled();
+    if (!mounted) return;
+    setState(() {
+      _bypassRussia = enabled;
+      _routingLoaded = true;
+    });
+  }
+
+  Future<void> _setRussiaBypass(bool enabled) async {
+    setState(() => _bypassRussia = enabled);
+    try {
+      await _routingPreferences.setRussiaBypassEnabled(enabled);
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() => _bypassRussia = !enabled);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Не удалось сохранить настройку: $error')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = ThemeProvider.instance;
@@ -21,15 +60,27 @@ class SettingsScreen extends StatelessWidget {
             onTap: () => provider.setTheme(theme),
           )),
         const SizedBox(height: 12),
+        Text('Маршрутизация', style: Theme.of(context).textTheme.titleLarge),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          secondary: const Icon(Icons.public),
+          title: const Text('Российские приложения и сайты — напрямую'),
+          subtitle: const Text(
+            'Российские домены и IP-адреса будут идти мимо VPN. '
+            'Остальной трафик останется в VPN. Применяется при следующем подключении.',
+          ),
+          value: _bypassRussia,
+          onChanged: _routingLoaded ? _setRussiaBypass : null,
+        ),
+        const SizedBox(height: 8),
         ListTile(
           leading: const Icon(Icons.alt_route),
           title: const Text('Раздельное туннелирование'),
-          subtitle: const Text('Выбор приложений Android — подготовленный интерфейс'),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SplitTunnelScreen())),
-        ),
-        const ListTile(
-          title: Text('Маршрутизация'),
-          subtitle: Text('Rule требует актуальные geoip.dat и geosite.dat.'),
+          subtitle: const Text('Выбор приложений Android'),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const SplitTunnelScreen()),
+          ),
         ),
       ]),
     );
