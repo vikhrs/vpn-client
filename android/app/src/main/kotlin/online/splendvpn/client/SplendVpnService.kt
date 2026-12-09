@@ -11,6 +11,7 @@ import android.os.ParcelFileDescriptor
 import androidx.core.app.NotificationCompat
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.lang.reflect.Proxy
 
 class SplendVpnService : VpnService() {
@@ -65,6 +66,7 @@ class SplendVpnService : VpnService() {
         val config = JSONObject(source)
         val env = config.optJSONObject("env") ?: JSONObject().also { config.put("env", it) }
         env.put("xray.tun.fd", tun!!.fd)
+        env.put("xray.location.asset", prepareGeoAssets().absolutePath)
 
         val klass = try { Class.forName("libXray.LibXray") }
         catch (_: ClassNotFoundException) {
@@ -73,6 +75,23 @@ class SplendVpnService : VpnService() {
         binding = klass
         registerProtectCallback(klass)
         invoke(klass, "runXray", JSONObject().put("xrayJson", config.toString()))
+    }
+
+    private fun prepareGeoAssets(): File {
+        val directory = File(filesDir, "geo")
+        if (!directory.exists() && !directory.mkdirs()) {
+            error("Cannot create Xray geodata directory")
+        }
+        listOf("geoip.dat", "geosite.dat").forEach { name ->
+            val target = File(directory, name)
+            assets.open("geo/$name").use { input ->
+                target.outputStream().use { output -> input.copyTo(output) }
+            }
+            if (!target.isFile || target.length() == 0L) {
+                error("Xray geodata file is missing or empty: $name")
+            }
+        }
+        return directory
     }
 
     private fun registerProtectCallback(klass: Class<*>) {
