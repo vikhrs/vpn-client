@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:splend_vpn/data/services/split_tunnel_settings.dart';
 import 'package:splend_vpn/vpn_engine/vpn_channel.dart';
 
@@ -68,7 +68,7 @@ class _SplitTunnelScreenState extends State<SplitTunnelScreen> {
           Padding(
             padding: const EdgeInsets.all(16),
             child: DropdownButtonFormField<SplitTunnelMode>(
-              value: _mode,
+              initialValue: _mode,
               decoration: const InputDecoration(labelText: 'Режим'),
               items: const [
                 DropdownMenuItem(value: SplitTunnelMode.all, child: Text('Все приложения через VPN')),
