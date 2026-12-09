@@ -35,14 +35,14 @@ class SubscriptionJsonParser {
     collect(root);
     final nodes = <ServerNode>[];
     final tags = <String>{};
+    var generatedTag = 1;
     for (final config in configs) {
       for (final raw in config['outbounds'] as List) {
         if (raw is! Map) continue;
         final out = Map<String, dynamic>.from(raw);
         if (out['protocol'] != 'vless') continue;
-        final tag = out['tag']?.toString().trim() ?? '';
         final settings = out['settings'];
-        if (tag.isEmpty || settings is! Map) continue;
+        if (settings is! Map) continue;
         final vnext = settings['vnext'];
         if (vnext is! List || vnext.isEmpty || vnext.first is! Map) continue;
         final server = Map<String, dynamic>.from(vnext.first as Map);
@@ -52,11 +52,17 @@ class SubscriptionJsonParser {
         if (address.isEmpty || port == null || port < 1 || port > 65535 ||
             users is! List || users.isEmpty || users.first is! Map) continue;
         final user = Map<String, dynamic>.from(users.first as Map);
-        if ((user['id']?.toString().trim() ?? '').isEmpty || !tags.add(tag)) continue;
-        final label = (out['remarks'] ?? out['name'] ?? out['ps'] ?? tag).toString().trim();
+        if ((user['id']?.toString().trim() ?? '').isEmpty) continue;
+
+        final candidateName = (out['remarks'] ?? out['name'] ?? out['ps'] ?? '').toString().trim();
+        var tag = out['tag']?.toString().trim() ?? '';
+        if (tag.isEmpty) tag = candidateName.isNotEmpty
+            ? candidateName : 'vless-' + (generatedTag++).toString();
+        if (!tags.add(tag)) continue;
+        out['tag'] = tag;
+        final label = candidateName.isEmpty ? tag : candidateName;
         nodes.add(ServerNode(
-          tag: tag, name: label.isEmpty ? tag : label,
-          address: address, port: port, outbound: out,
+          tag: tag, name: label, address: address, port: port, outbound: out,
         ));
       }
     }
