@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 enum AppTheme {
   dark('Темная', Color(0xFF111318), Color(0xFF8B9CFF), Brightness.dark),
