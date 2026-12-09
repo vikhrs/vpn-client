@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -20,12 +21,14 @@ class SplendVpnService : VpnService() {
         when (intent?.action) {
             ACTION_START -> {
                 val config = intent.getStringExtra(EXTRA_CONFIG) ?: return START_NOT_STICKY
+                val mode = intent.getStringExtra(EXTRA_SPLIT_MODE) ?: "all"
+                val packages = intent.getStringArrayListExtra(EXTRA_SPLIT_PACKAGES) ?: arrayListOf()
                 createChannel()
                 startForeground(NOTIFICATION_ID, notification())
                 state = "connecting"
                 Thread {
                     try {
-                        startCore(config)
+                        startCore(config, mode, packages)
                         state = "connected"
                     } catch (_: Throwable) {
                         stopTunnel()
@@ -42,12 +45,22 @@ class SplendVpnService : VpnService() {
         return START_NOT_STICKY
     }
 
-    private fun startCore(source: String) {
-        tun = Builder().setSession("SplendVPN").setMtu(1500)
+    private fun startCore(source: String, splitMode: String, splitPackages: List<String>) {
+        val builder = Builder().setSession("SplendVPN").setMtu(1500)
             .addAddress("10.77.0.1", 30).addAddress("fd00:77::1", 126)
             .addRoute("0.0.0.0", 0).addRoute("::", 0)
-            .addDnsServer("1.1.1.1").establish()
-            ?: error("Android did not create the VPN interface")
+            .addDnsServer("1.1.1.1")
+
+        when (splitMode) {
+            "onlySelected" -> {
+                if (splitPackages.isEmpty()) error("Select at least one app for VPN routing")
+                splitPackages.forEach { builder.addAllowedApplication(it) }
+            }
+            "excludeSelected" -> splitPackages.forEach { builder.addDisallowedApplication(it) }
+            "all" -> Unit
+            else -> error("Unknown split tunnel mode")
+        }
+        tun = builder.establish() ?: error("Android did not create the VPN interface")
 
         val config = JSONObject(source)
         val env = config.optJSONObject("env") ?: JSONObject().also { config.put("env", it) }
@@ -117,6 +130,8 @@ class SplendVpnService : VpnService() {
         const val ACTION_START = "online.splendvpn.START"
         const val ACTION_STOP = "online.splendvpn.STOP"
         const val EXTRA_CONFIG = "xray_config"
+        const val EXTRA_SPLIT_MODE = "split_mode"
+        const val EXTRA_SPLIT_PACKAGES = "split_packages"
         private const val CHANNEL_ID = "splendvpn_vpn"
         private const val NOTIFICATION_ID = 2401
         @Volatile var state = "disconnected"
