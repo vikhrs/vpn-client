@@ -34,7 +34,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     try {
       final subscription = await SubscriptionApiService().fetch(input);
       await widget.storage.saveSubscription(subscription);
-      if (mounted) widget.onSaved(subscription);
+      if (!mounted) return;
+      widget.onSaved(subscription);
+      if (Navigator.of(context).canPop()) Navigator.of(context).pop();
     } on Object catch (error) {
       _message(error.toString());
     } finally {
