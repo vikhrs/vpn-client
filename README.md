@@ -6,8 +6,8 @@ Flutter client for official SplendVPN subscriptions. Android is the first target
 - Strict allowlist: only https://splend-vpn.online:2096/spvpn/<ID>; checked before network access.
 - QR and clipboard onboarding; HTTPS JSON subscription retrieval and response-header parsing.
 - Xray JSON VLESS parsing, secure storage, eight themes and server-selection UI.
-- Android VpnService and official libXray API v3 integration bridge.
-- Windows/iOS scaffolds and build documentation.
+- Android VpnService, libXray API v3 bridge, and per-app routing modes (all / only selected / selected excluded).
+- Windows/iOS integration scaffolds and build documentation.
 
 ## Build
 Requirements: Flutter stable (Dart 3.8+), JDK 17, Android SDK/NDK, Go, Python 3, Git and Gradle 8.11.1.
@@ -33,7 +33,7 @@ Accepts a full Xray config with outbounds, an object containing servers/nodes/ou
 Reads subscription-userinfo (upload/download/total/expire), profile-title and profile-update-interval.
 
 ## Release limitations
-The Flutter UI/data layer is a foundation, not a verified release. The generated libXray AAR, native API compatibility, TUN fd handoff, DNS/socket protection, routing and failure recovery must be validated end-to-end. Per-app routing is an interface scaffold. Rule mode needs verified geoip.dat and geosite.dat; no empty fake data files are included. iOS and Windows are scaffolds, not installable releases.
+The Flutter UI and Android integration are source-complete foundations, not a verified release. The generated libXray AAR, native API compatibility, TUN fd handoff, DNS/socket protection, routing and failure recovery must be validated end-to-end on devices. Android split tunneling uses the platform app allowlist/blocklist; test behavior with the exact Android versions you support. Rule mode needs verified geoip.dat and geosite.dat; no empty fake data files are included. Windows and iOS are scaffolds, not installable releases.
 
 Never disable TLS verification. Subscription URLs are bearer-like credentials stored in platform secure storage; do not log them. Do not commit AARs, signing keys or local SDK paths.
 See docs/ARCHITECTURE.md and docs/ANDROID_BUILD.md.
