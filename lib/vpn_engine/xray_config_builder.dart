@@ -16,7 +16,7 @@ class XrayConfigBuilder {
       });
       rules.add({
         'type': 'field',
-        'domain': ['geosite:category-ru'],
+        'domain': ['geosite:located-in-ru'],
         'outboundTag': 'direct',
       });
     }
