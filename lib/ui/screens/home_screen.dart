@@ -100,6 +100,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _autoSelect() async {
+    if (_connected) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Отключите VPN для замера задержки серверов.')),
+      );
+      return;
+    }
     final best = await PingService().best(_nodes);
     if (best != null && mounted) setState(() => _selected = best);
   }
@@ -154,6 +160,12 @@ class _HomeScreenState extends State<HomeScreen> {
         node: node, selected: node.tag == _selected?.tag,
         onTap: () => setState(() => _selected = node),
         onPing: () async {
+          if (_connected) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Отключите VPN для замера задержки.')),
+            );
+            return;
+          }
           final result = await PingService().measure(node);
           if (mounted) setState(() {
             _nodes = _nodes.map((e) => e.tag == result.tag ? result : e).toList();
