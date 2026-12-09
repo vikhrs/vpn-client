@@ -1,0 +1,128 @@
+package online.splendvpn.client
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Intent
+import android.net.VpnService
+import android.os.Build
+import android.os.ParcelFileDescriptor
+import androidx.core.app.NotificationCompat
+import org.json.JSONObject
+import java.lang.reflect.Proxy
+
+class SplendVpnService : VpnService() {
+    private var tun: ParcelFileDescriptor? = null
+    private var binding: Class<*>? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_START -> {
+                val config = intent.getStringExtra(EXTRA_CONFIG) ?: return START_NOT_STICKY
+                createChannel()
+                startForeground(NOTIFICATION_ID, notification())
+                Thread {
+                    try {
+                        startCore(config)
+                        state = "connected"
+                    } catch (_: Throwable) {
+                        stopTunnel()
+                        stopSelf()
+                        state = "disconnected"
+                    }
+                }.start()
+            }
+            ACTION_STOP -> {
+                stopTunnel()
+                stopSelf()
+            }
+        }
+        return START_NOT_STICKY
+    }
+
+    private fun startCore(source: String) {
+        tun = Builder().setSession("SplendVPN").setMtu(1500)
+            .addAddress("10.77.0.1", 30).addAddress("fd00:77::1", 126)
+            .addRoute("0.0.0.0", 0).addRoute("::", 0)
+            .addDnsServer("1.1.1.1").establish()
+            ?: error("Android did not create the VPN interface")
+
+        val config = JSONObject(source)
+        val env = config.optJSONObject("env") ?: JSONObject().also { config.put("env", it) }
+        env.put("xray.tun.fd", tun!!.fd)
+
+        val klass = try {
+            Class.forName("libXray.LibXray")
+        } catch (_: ClassNotFoundException) {
+            error("libXray.aar missing; run scripts/build_libxray_android.sh")
+        }
+        binding = klass
+        registerProtectCallback(klass)
+        invoke(klass, "runXray", JSONObject().put("xrayJson", config.toString()))
+    }
+
+    private fun registerProtectCallback(klass: Class<*>) {
+        val contract = Class.forName("libXray.DialerController")
+        val proxy = Proxy.newProxyInstance(contract.classLoader, arrayOf(contract)) { _, method, args ->
+            if (method.name == "protectFd") {
+                val fd = (args?.firstOrNull() as? Number)?.toInt() ?: -1
+                fd >= 0 && protect(fd)
+            } else null
+        }
+        klass.getMethod("registerDialerController", contract).invoke(null, proxy)
+        klass.getMethod("setDNS", contract, String::class.java)
+            .invoke(null, proxy, "1.1.1.1:53")
+    }
+
+    private fun invoke(klass: Class<*>, method: String, payload: JSONObject) {
+        val request = JSONObject().put("apiVersion", 3).put("method", method)
+            .put("payload", payload).toString()
+        val raw = klass.getMethod("invoke", String::class.java).invoke(null, request) as? String
+            ?: error("libXray returned an empty response")
+        val response = JSONObject(raw)
+        if (!response.optBoolean("success", false)) {
+            error(response.optString("error", "Xray error"))
+        }
+    }
+
+    private fun stopTunnel() {
+        try {
+            val klass = binding ?: Class.forName("libXray.LibXray")
+            invoke(klass, "stopXray", JSONObject())
+            klass.getMethod("resetDNS").invoke(null)
+        } catch (_: Throwable) {
+            // Core might not have started.
+        }
+        tun?.close()
+        tun = null
+        binding = null
+        state = "disconnected"
+    }
+
+    private fun createChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            getSystemService(NotificationManager::class.java).createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, "SplendVPN", NotificationManager.IMPORTANCE_LOW)
+            )
+        }
+    }
+
+    private fun notification(): Notification =
+        NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("SplendVPN").setContentText("VPN-соединение активно")
+            .setSmallIcon(android.R.drawable.stat_sys_warning).setOngoing(true).build()
+
+    override fun onDestroy() {
+        stopTunnel()
+        super.onDestroy()
+    }
+
+    companion object {
+        const val ACTION_START = "online.splendvpn.START"
+        const val ACTION_STOP = "online.splendvpn.STOP"
+        const val EXTRA_CONFIG = "xray_config"
+        private const val CHANNEL_ID = "splendvpn_vpn"
+        private const val NOTIFICATION_ID = 2401
+        @Volatile var state = "disconnected"
+    }
+}
