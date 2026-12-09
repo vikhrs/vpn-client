@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:splend_vpn/data/models/server_node.dart';
 import 'package:splend_vpn/data/models/subscription.dart';
 import 'package:splend_vpn/data/services/api_service.dart';
+import 'package:splend_vpn/data/services/split_tunnel_settings.dart';
 import 'package:splend_vpn/data/services/storage_service.dart';
 import 'package:splend_vpn/ui/screens/onboarding_screen.dart';
 import 'package:splend_vpn/ui/screens/settings_screen.dart';
@@ -79,7 +80,12 @@ class _HomeScreenState extends State<HomeScreen> {
       } else {
         final node = _selected;
         if (node == null) throw StateError('Нет доступных серверов.');
-        await _vpn.start(_builder.encode(node, mode: _mode));
+        final split = await SplitTunnelPreferences().load();
+        await _vpn.start(
+          _builder.encode(node, mode: _mode),
+          splitMode: split.mode.name,
+          splitPackages: split.packages.toList(),
+        );
         if (!mounted) return;
         setState(() { _connected = true; _started = DateTime.now(); });
         _timer = Timer.periodic(const Duration(seconds: 1), (_) {
