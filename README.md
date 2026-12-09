@@ -28,9 +28,9 @@ flutter build apk --release
 APK: build/app/outputs/flutter-apk/app-release.apk. AAR is not committed; the script clones XTLS/libXray and runs its maintained build. Upstream explicitly does not guarantee API stability. Test on physical devices before release.
 
 ## Subscription JSON contract
-Accepts a full Xray config with outbounds, an object containing servers/nodes/outbounds, or arrays of these. Only valid VLESS outbounds are displayed. Each outbound needs tag, protocol=vless and settings.vnext[0].address/port/users[0].id. Name priority: remarks, name, ps, tag.
+Accepts a full Xray config with outbounds, an object containing servers/nodes/outbounds, or arrays of these. Only valid VLESS outbounds are displayed. Each outbound needs protocol=vless and settings.vnext[0].address/port/users[0].id. Name priority: remarks, name, ps, tag. A missing tag is generated locally.
 
-Reads subscription-userinfo (upload/download/total/expire), profile-title and profile-update-interval.
+Reads subscription-userinfo (upload/download/total/expire), profile-title and profile-update-interval. Redirects are rejected, TLS verification stays enabled, and subscription responses are capped at 5 MiB.
 
 ## Release limitations
 The Flutter UI and Android integration are source-complete foundations, not a verified release. The generated libXray AAR, native API compatibility, TUN fd handoff, DNS/socket protection, routing and failure recovery must be validated end-to-end on devices. Android split tunneling uses the platform app allowlist/blocklist; test behavior with the exact Android versions you support. Rule mode needs verified geoip.dat and geosite.dat; no empty fake data files are included. Windows and iOS are scaffolds, not installable releases.
