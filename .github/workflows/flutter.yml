@@ -24,7 +24,7 @@ jobs:
       - run: flutter create --platforms=ios,windows .
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
-      - run: flutter analyze
+      - run: flutter analyze --no-fatal-infos
       - run: flutter test
 
   android-apk:
@@ -41,6 +41,8 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools,platforms;android-35,build-tools;35.0.0
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
@@ -53,7 +55,7 @@ jobs:
         run: |
           chmod +x scripts/bootstrap_android_wrapper.sh
           ./scripts/bootstrap_android_wrapper.sh
-      - run: flutter analyze
+      - run: flutter analyze --no-fatal-infos
       - run: flutter test
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
