@@ -8,6 +8,8 @@ class PingService {
 
   Future<ServerNode> measure(ServerNode node) async {
     try {
+      final state = await _channel.getState();
+      if (state == 'connected' || state == 'connecting') return node;
       final delay = await _channel.ping(_builder.encode(node));
       return node.copyWith(pingMs: delay);
     } on Object {
