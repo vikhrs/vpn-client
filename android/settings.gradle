@@ -4,7 +4,14 @@ pluginManagement {
     def sdk = props.getProperty("flutter.sdk")
     assert sdk != null
     includeBuild("$sdk/packages/flutter_tools/gradle")
-    repositories { google(); mavenCentral(); gradlePluginPortal() }
+    repositories {
+        google()
+        // Google-hosted Maven Central mirror avoids transient 429 responses
+        // from repo.maven.apache.org on shared CI runners.
+        maven { url "https://maven-central.storage-download.googleapis.com/maven2" }
+        mavenCentral()
+        gradlePluginPortal()
+    }
 }
 plugins {
     id "dev.flutter.flutter-plugin-loader" version "1.0.0"
