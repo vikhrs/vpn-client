@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:splend_vpn/core/theme/app_themes.dart';
 import 'package:splend_vpn/core/theme/theme_provider.dart';
 import 'package:splend_vpn/ui/screens/split_tunnel_screen.dart';
