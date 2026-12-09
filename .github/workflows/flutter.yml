@@ -21,6 +21,7 @@ jobs:
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
+      - run: flutter create --platforms=ios,windows .
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
       - run: flutter analyze
@@ -57,8 +58,9 @@ jobs:
         run: |
           chmod +x scripts/build_libxray_android.sh
           ./scripts/build_libxray_android.sh
-      - name: Generate Android launcher icons
+      - name: Generate Apple/Windows runner scaffolds and app icons
         run: |
+          flutter create --platforms=ios,windows .
           flutter pub get
           dart run flutter_launcher_icons
       - name: Generate Gradle wrapper
@@ -84,7 +86,7 @@ jobs:
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
-      - run: flutter create --platforms=windows .
+      - run: flutter create --platforms=ios,windows .
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
       - run: flutter build windows --release
@@ -104,7 +106,7 @@ jobs:
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
-      - run: flutter create --platforms=ios .
+      - run: flutter create --platforms=ios,windows .
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
       - run: flutter build ipa --release --no-codesign
