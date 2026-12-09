@@ -8,6 +8,7 @@ import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.core.app.NotificationCompat
+import org.json.JSONArray
 import org.json.JSONObject
 import java.lang.reflect.Proxy
 
@@ -21,6 +22,7 @@ class SplendVpnService : VpnService() {
                 val config = intent.getStringExtra(EXTRA_CONFIG) ?: return START_NOT_STICKY
                 createChannel()
                 startForeground(NOTIFICATION_ID, notification())
+                state = "connecting"
                 Thread {
                     try {
                         startCore(config)
@@ -51,9 +53,8 @@ class SplendVpnService : VpnService() {
         val env = config.optJSONObject("env") ?: JSONObject().also { config.put("env", it) }
         env.put("xray.tun.fd", tun!!.fd)
 
-        val klass = try {
-            Class.forName("libXray.LibXray")
-        } catch (_: ClassNotFoundException) {
+        val klass = try { Class.forName("libXray.LibXray") }
+        catch (_: ClassNotFoundException) {
             error("libXray.aar missing; run scripts/build_libxray_android.sh")
         }
         binding = klass
@@ -90,9 +91,7 @@ class SplendVpnService : VpnService() {
             val klass = binding ?: Class.forName("libXray.LibXray")
             invoke(klass, "stopXray", JSONObject())
             klass.getMethod("resetDNS").invoke(null)
-        } catch (_: Throwable) {
-            // Core might not have started.
-        }
+        } catch (_: Throwable) { }
         tun?.close()
         tun = null
         binding = null
@@ -112,10 +111,7 @@ class SplendVpnService : VpnService() {
             .setContentTitle("SplendVPN").setContentText("VPN-соединение активно")
             .setSmallIcon(android.R.drawable.stat_sys_warning).setOngoing(true).build()
 
-    override fun onDestroy() {
-        stopTunnel()
-        super.onDestroy()
-    }
+    override fun onDestroy() { stopTunnel(); super.onDestroy() }
 
     companion object {
         const val ACTION_START = "online.splendvpn.START"
@@ -124,5 +120,26 @@ class SplendVpnService : VpnService() {
         private const val CHANNEL_ID = "splendvpn_vpn"
         private const val NOTIFICATION_ID = 2401
         @Volatile var state = "disconnected"
+
+        fun pingConfig(config: String): Int {
+            val klass = Class.forName("libXray.LibXray")
+            val payload = JSONObject()
+                .put("configs", JSONArray().put(JSONObject().put("xrayJson", config)))
+                .put("timeout", 5)
+                .put("url", "https://cp.cloudflare.com/")
+                .put("warm", true)
+            val request = JSONObject().put("apiVersion", 3)
+                .put("method", "pingBatch").put("payload", payload).toString()
+            val raw = klass.getMethod("invoke", String::class.java).invoke(null, request) as? String
+                ?: error("libXray ping returned no response")
+            val response = JSONObject(raw)
+            if (!response.optBoolean("success", false)) {
+                error(response.optString("error", "Xray ping failed"))
+            }
+            val data = response.optJSONObject("data") ?: error("Missing ping result data")
+            val results = data.optJSONArray("results") ?: error("Missing ping results")
+            if (results.length() == 0) error("No ping result")
+            return results.getJSONObject(0).optInt("delay", 10000)
+        }
     }
 }
