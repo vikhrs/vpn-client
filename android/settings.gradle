@@ -6,11 +6,18 @@ pluginManagement {
     includeBuild("$sdk/packages/flutter_tools/gradle")
     repositories {
         google()
-        // Google-hosted Maven Central mirror avoids transient 429 responses
-        // from repo.maven.apache.org on shared CI runners.
+        // Resolve Kotlin artifacts directly from Google's Maven Central mirror.
+        // This avoids Gradle Plugin Portal redirects to rate-limited Maven Central.
         maven { url "https://maven-central.storage-download.googleapis.com/maven2" }
         mavenCentral()
         gradlePluginPortal()
+    }
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == "org.jetbrains.kotlin.android") {
+                useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${requested.version}")
+            }
+        }
     }
 }
 plugins {
