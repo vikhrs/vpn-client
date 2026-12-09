@@ -4,6 +4,7 @@ import 'package:splend_vpn/data/models/server_node.dart';
 import 'package:splend_vpn/data/models/subscription.dart';
 import 'package:splend_vpn/data/services/api_service.dart';
 import 'package:splend_vpn/data/services/storage_service.dart';
+import 'package:splend_vpn/ui/screens/onboarding_screen.dart';
 import 'package:splend_vpn/ui/screens/settings_screen.dart';
 import 'package:splend_vpn/ui/widgets/connect_button.dart';
 import 'package:splend_vpn/ui/widgets/server_tile.dart';
@@ -79,6 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
         final node = _selected;
         if (node == null) throw StateError('Нет доступных серверов.');
         await _vpn.start(_builder.encode(node, mode: _mode));
+        if (!mounted) return;
         setState(() { _connected = true; _started = DateTime.now(); });
         _timer = Timer.periodic(const Duration(seconds: 1), (_) {
           if (mounted && _started != null) setState(() => _elapsed = DateTime.now().difference(_started!));
@@ -111,10 +113,15 @@ class _HomeScreenState extends State<HomeScreen> {
       PopupMenuButton<String>(
         onSelected: (value) async {
           if (value == 'refresh') await _refresh();
+          if (value == 'replace') {
+            await Navigator.push(context, MaterialPageRoute(builder: (_) =>
+              OnboardingScreen(storage: widget.storage, onSaved: widget.onSubscriptionChanged)));
+          }
           if (value == 'delete') await widget.onDeleteSubscription();
         },
         itemBuilder: (_) => const [
           PopupMenuItem(value: 'refresh', child: Text('Обновить подписку')),
+          PopupMenuItem(value: 'replace', child: Text('Заменить подписку')),
           PopupMenuItem(value: 'delete', child: Text('Удалить подписку')),
         ],
       ),
