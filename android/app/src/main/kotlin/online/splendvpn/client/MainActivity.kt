@@ -88,17 +88,15 @@ class MainActivity : FlutterActivity() {
             @Suppress("DEPRECATION")
             packageManager.queryIntentActivities(launcher, 0)
         }
-        return resolved
-            .mapNotNull { info ->
-                val activity = info.activityInfo ?: return@mapNotNull null
-                val packageName = activity.packageName
-                if (packageName == packageName) null else null
-                mapOf(
-                    "packageName" to packageName,
-                    "label" to info.loadLabel(packageManager).toString()
-                )
-            }
-            .distinctBy { it["packageName"] }
+        return resolved.mapNotNull { info ->
+            val activity = info.activityInfo ?: return@mapNotNull null
+            val appPackage = activity.packageName
+            if (appPackage == this@MainActivity.packageName) return@mapNotNull null
+            mapOf(
+                "packageName" to appPackage,
+                "label" to info.loadLabel(packageManager).toString()
+            )
+        }.distinctBy { it["packageName"] }
             .sortedBy { it["label"]?.lowercase() }
     }
 
