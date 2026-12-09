@@ -1,0 +1,112 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:splend_vpn/core/constants.dart';
+import 'package:splend_vpn/core/utils/url_validator.dart';
+import 'package:splend_vpn/data/models/subscription.dart';
+import 'package:splend_vpn/data/services/api_service.dart';
+import 'package:splend_vpn/data/services/storage_service.dart';
+import 'package:splend_vpn/ui/screens/qr_scanner_screen.dart';
+import 'package:splend_vpn/ui/screens/settings_screen.dart';
+
+class OnboardingScreen extends StatefulWidget {
+  const OnboardingScreen({required this.storage, required this.onSaved, super.key});
+  final StorageService storage;
+  final ValueChanged<Subscription> onSaved;
+  @override
+  State<OnboardingScreen> createState() => _OnboardingScreenState();
+}
+
+class _OnboardingScreenState extends State<OnboardingScreen> {
+  bool _busy = false;
+  final _validator = const SubscriptionUrlValidator();
+
+  void _message(String value) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+  }
+
+  Future<void> _add(String input) async {
+    if (!_validator.isValid(input)) {
+      _message(AppConstants.unsupportedSubscriptionMessage);
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final subscription = await SubscriptionApiService().fetch(input);
+      await widget.storage.saveSubscription(subscription);
+      if (mounted) widget.onSaved(subscription);
+    } on Object catch (error) {
+      _message(error.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _clipboard() async {
+    final value = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+    if (value == null || value.trim().isEmpty) {
+      _message('Буфер обмена пуст.');
+      return;
+    }
+    await _add(value);
+  }
+
+  Future<void> _scan() async {
+    final value = await Navigator.push<String>(
+      context, MaterialPageRoute(builder: (_) => const QrScannerScreen()),
+    );
+    if (value != null) await _add(value);
+  }
+
+  Future<void> _open(String value) async =>
+      launchUrl(Uri.parse(value), mode: LaunchMode.externalApplication);
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('SplendVPN'),
+      actions: [IconButton(
+        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
+        icon: const Icon(Icons.tune),
+      )],
+    ),
+    body: SafeArea(child: Center(child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 480),
+      child: ListView(padding: const EdgeInsets.all(24), children: [
+        const SizedBox(height: 28),
+        Icon(Icons.shield_moon_rounded, size: 76, color: Theme.of(context).colorScheme.primary),
+        const SizedBox(height: 24),
+        Text('Добро пожаловать в SplendVPN',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 12),
+        const Text(
+          'Быстрый и стабильный VPN-клиент на базе современного ядра Xray для безопасного и свободного доступа в интернет.',
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 20),
+        Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [
+          const Text('Где получить подписку?'),
+          TextButton(onPressed: () => _open(AppConstants.websiteUrl), child: const Text('Купить на сайте')),
+          TextButton(onPressed: () => _open(AppConstants.telegramBotUrl), child: const Text('Получить в Telegram')),
+        ]))),
+        const SizedBox(height: 18),
+        FilledButton.icon(
+          onPressed: _busy ? null : _scan,
+          icon: const Icon(Icons.qr_code_scanner), label: const Text('QR'),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: _busy ? null : _clipboard,
+          icon: const Icon(Icons.content_paste), label: const Text('Из буфера обмена'),
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+        ),
+        if (_busy) const Padding(
+          padding: EdgeInsets.all(20),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      ]),
+    ))),
+  );
+}
