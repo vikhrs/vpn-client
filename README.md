@@ -17,7 +17,7 @@ If the Android Gradle wrapper is not present yet, generate it once:
 ./scripts/bootstrap_android_wrapper.sh
 ```
 
-Build official upstream libXray AAR locally:
+Build the official, pinned upstream libXray AAR locally:
 ```bash
 ./scripts/build_libxray_android.sh
 flutter pub get
@@ -25,7 +25,7 @@ flutter analyze
 flutter test
 flutter build apk --release
 ```
-APK: build/app/outputs/flutter-apk/app-release.apk. AAR is not committed; the script clones XTLS/libXray and runs its maintained build. Upstream explicitly does not guarantee API stability. Test on physical devices before release.
+APK: build/app/outputs/flutter-apk/app-release.apk. The AAR is not committed; the script builds the reviewed XTLS/libXray commit recorded inside it. Upstream explicitly does not guarantee API stability. Test on physical devices before release.
 
 ## Subscription JSON contract
 Accepts a full Xray config with outbounds, an object containing servers/nodes/outbounds, or arrays of these. Only valid VLESS outbounds are displayed. Each outbound needs protocol=vless and settings.vnext[0].address/port/users[0].id. Name priority: remarks, name, ps, tag. A missing tag is generated locally.
