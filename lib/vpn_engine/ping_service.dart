@@ -1,24 +1,18 @@
-import 'package:http/http.dart' as http;
-import 'package:splend_vpn/core/constants.dart';
 import 'package:splend_vpn/data/models/server_node.dart';
+import 'package:splend_vpn/vpn_engine/vpn_channel.dart';
+import 'package:splend_vpn/vpn_engine/xray_config_builder.dart';
 
 class PingService {
+  final _channel = VpnChannel();
+  final _builder = XrayConfigBuilder();
+
   Future<ServerNode> measure(ServerNode node) async {
-    final client = http.Client();
-    final watch = Stopwatch()..start();
     try {
-      final response = await client.head(Uri.parse(AppConstants.latencyTestUrl))
-          .timeout(const Duration(seconds: 5));
-      watch.stop();
-      if (response.statusCode >= 200 && response.statusCode < 500) {
-        return node.copyWith(pingMs: watch.elapsedMilliseconds);
-      }
+      final delay = await _channel.ping(_builder.encode(node));
+      return node.copyWith(pingMs: delay);
     } on Object {
-      // Unreachable probes are marked with a high latency.
-    } finally {
-      client.close();
+      return node.copyWith(pingMs: 10000);
     }
-    return node.copyWith(pingMs: 10000);
   }
 
   Future<ServerNode?> best(List<ServerNode> nodes) async {
