@@ -1,31 +1,26 @@
 # SplendVPN
 
-Flutter client UI for official SplendVPN subscriptions. Android is the first target.
+Flutter client for official SplendVPN subscriptions. Android is the first VPN-engine target.
 
 ## Project foundation
 - Strict allowlist: only https://splend-vpn.online:2096/spvpn/<ID>; checked before network access.
 - QR and clipboard onboarding; HTTPS JSON subscription retrieval and response-header parsing.
 - Xray JSON VLESS parsing, secure storage, eight themes and server-selection UI.
-- Shared Flutter UI with platform build scaffolds for Android, Windows and iOS.
+- Android uses the pinned upstream libXray engine and an Android TUN service.
+- Russian direct-routing mode uses Xray GeoIP Lite and GeoSite Standard datasets.
 
 ## App icon
 The exact source image `1796854155409.jpg` is used by `flutter_launcher_icons` for Android, iOS and Windows. Do not replace it with a generated or substituted image.
 
-## Build UI packages
-Requirements: Flutter 3.50.2 (Dart 3.13+), JDK 17, Android SDK and Gradle 8.11.1.
+## Build
+Requirements: Flutter 3.50.2 (Dart 3.13+), JDK 17, Android SDK/NDK, Go, Python 3 and Gradle 8.11.1.
 
-```bash
-flutter pub get
-dart run flutter_launcher_icons
-flutter analyze
-flutter test
-flutter build apk --release
-```
+GitHub Actions builds Android with libXray and downloads the latest XTLS GeoIP Lite and GeoSite Standard files. Both compressed downloads are SHA-256 verified, decompressed, and packaged as Android app assets. At runtime, the app copies them to its private resource directory and configures Xray to load them.
 
-GitHub Actions also creates Windows x64 and unsigned iOS UI artifacts. iOS installation requires Apple signing and provisioning.
+The same workflow creates Windows x64 and unsigned iOS UI artifacts. Windows and iOS are not yet integrated with a native VPN tunnel. iOS installation also requires Apple signing and provisioning.
 
-## VPN engine status
-The current CI packages are UI builds only. They do not include a verified, production-ready VPN tunnel. Android's native service expects libXray, and the iOS PacketTunnel and Windows runner still need platform VPN integration, signing/entitlements and real-device validation. Do not distribute these UI packages as working VPN clients.
+## Russian direct routing
+When enabled, Xray routes `geoip:ru`, `geosite:located-in-ru`, and private-network traffic through the direct outbound; all remaining traffic continues through the selected VPN server. GeoData is supplied by XTLS/Xray-rules-dat and refreshed when a new Android package is built.
 
 ## Subscription JSON contract
 Accepts a full Xray config with outbounds, an object containing servers/nodes/outbounds, or arrays of these. Only valid VLESS outbounds are displayed. Each outbound needs protocol=vless and settings.vnext[0].address/port/users[0].id. Name priority: remarks, name, ps, tag. A missing tag is generated locally.
