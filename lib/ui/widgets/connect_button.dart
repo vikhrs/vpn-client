@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ConnectButton extends StatelessWidget {
   const ConnectButton({required this.connected, required this.busy, required this.elapsed, required this.onPressed, super.key});
