@@ -7,8 +7,16 @@ class VpnChannel {
   Future<bool> get isSupported async =>
       await _channel.invokeMethod<bool>('isSupported') ?? false;
 
-  Future<void> start(String config) async {
-    await _channel.invokeMethod<void>('startVpn', {'xrayJson': config});
+  Future<void> start(
+    String config, {
+    String splitMode = 'all',
+    List<String> splitPackages = const [],
+  }) async {
+    await _channel.invokeMethod<void>('startVpn', {
+      'xrayJson': config,
+      'splitMode': splitMode,
+      'splitPackages': splitPackages,
+    });
     final deadline = DateTime.now().add(const Duration(seconds: 30));
     while (DateTime.now().isBefore(deadline)) {
       final state = await getState();
@@ -22,10 +30,8 @@ class VpnChannel {
   }
 
   Future<void> stop() => _channel.invokeMethod<void>('stopVpn');
-
   Future<String> getState() async =>
       await _channel.invokeMethod<String>('getVpnState') ?? 'disconnected';
-
   Future<int> ping(String config) async =>
       await _channel.invokeMethod<int>('pingNode', {'xrayJson': config}) ?? 10000;
 
