@@ -10,7 +10,7 @@ Flutter client for official SplendVPN subscriptions. Android is the first target
 - Windows/iOS integration scaffolds and build documentation.
 
 ## Build
-Requirements: Flutter stable (Dart 3.8+), JDK 17, Android SDK/NDK, Go, Python 3, Git and Gradle 8.11.1.
+Requirements: Flutter 3.50+ (Dart 3.13+), JDK 17, Android SDK/NDK, Go, Python 3, Git and Gradle 8.11.1.
 
 If the Android Gradle wrapper is not present yet, generate it once:
 ```bash
