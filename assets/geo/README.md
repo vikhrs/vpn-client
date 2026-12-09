@@ -1,0 +1,1 @@
+Add verified geoip.dat and geosite.dat from an approved upstream source. Record version and SHA-256. Empty placeholder files are deliberately not shipped.

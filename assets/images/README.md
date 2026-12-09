@@ -1,0 +1,1 @@
+Place the official SplendVPN logo and launcher artwork here. Use only assets owned or licensed by the project.
