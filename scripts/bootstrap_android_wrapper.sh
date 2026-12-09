@@ -10,7 +10,10 @@ command -v flutter >/dev/null || {
   echo "Install Flutter stable and ensure 'flutter' is on PATH." >&2
   exit 1
 }
-: "\${ANDROID_HOME:?Set ANDROID_HOME to your Android SDK}"
+if [[ -z "$ANDROID_HOME" ]]; then
+  echo "Set ANDROID_HOME to your Android SDK." >&2
+  exit 1
+fi
 
 gradle --version | grep -q "Gradle 8.11.1" || {
   echo "This project expects Gradle 8.11.1." >&2
