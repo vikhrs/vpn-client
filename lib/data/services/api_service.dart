@@ -10,35 +10,59 @@ class SubscriptionApiService {
   final http.Client _client;
   final _validator = const SubscriptionUrlValidator();
   final _parser = SubscriptionJsonParser();
+  static const int _maxResponseBytes = 5 * 1024 * 1024;
 
   Future<Subscription> fetch(String url) async {
     if (!_validator.isValid(url)) {
       throw const FormatException(AppConstants.unsupportedSubscriptionMessage);
     }
-    final response = await _client.get(
-      Uri.parse(url.trim()), headers: const {'Accept': 'application/json'},
-    ).timeout(AppConstants.requestTimeout);
-    if (response.statusCode != 200) {
-      throw Exception('Ошибка сервера подписки: HTTP ' + response.statusCode.toString());
+    try {
+      final request = http.Request('GET', Uri.parse(url.trim()))
+        ..headers['Accept'] = 'application/json'
+        ..followRedirects = false;
+      final streamed = await _client.send(request).timeout(AppConstants.requestTimeout);
+
+      if (streamed.statusCode >= 300 && streamed.statusCode < 400) {
+        throw const FormatException('Перенаправления для подписок запрещены.');
+      }
+      if (streamed.statusCode != 200) {
+        throw Exception('Ошибка сервера подписки: HTTP ' + streamed.statusCode.toString());
+      }
+      final declaredLength = streamed.contentLength;
+      if (declaredLength != null && declaredLength > _maxResponseBytes) {
+        throw const FormatException('Ответ подписки превышает допустимый размер.');
+      }
+      final bytes = await streamed.stream.fold<List<int>>(
+        <int>[],
+        (buffer, chunk) {
+          if (buffer.length + chunk.length > _maxResponseBytes) {
+            throw const FormatException('Ответ подписки превышает допустимый размер.');
+          }
+          buffer.addAll(chunk);
+          return buffer;
+        },
+      );
+      final body = utf8.decode(bytes, allowMalformed: false);
+      final nodes = _parser.parse(body);
+      final headers = streamed.headers;
+      final info = _parseInfo(headers['subscription-userinfo'] ?? '');
+      final expires = info['expire'];
+      final title = headers['profile-title']?.trim();
+      return Subscription(
+        url: url.trim(),
+        title: title == null || title.isEmpty ? 'SplendVPN' : title,
+        nodes: nodes.map((node) => node.toMap()).toList(),
+        uploadBytes: info['upload'] ?? 0,
+        downloadBytes: info['download'] ?? 0,
+        totalBytes: info['total'] ?? 0,
+        expiresAt: expires == null || expires == 0
+            ? null : DateTime.fromMillisecondsSinceEpoch(expires * 1000),
+        updateIntervalHours: int.tryParse(headers['profile-update-interval'] ?? ''),
+        updatedAt: DateTime.now(),
+      );
+    } finally {
+      _client.close();
     }
-    final body = utf8.decode(response.bodyBytes, allowMalformed: false);
-    final nodes = _parser.parse(body);
-    final headers = response.headers;
-    final info = _parseInfo(headers['subscription-userinfo'] ?? '');
-    final expires = info['expire'];
-    final title = headers['profile-title']?.trim();
-    return Subscription(
-      url: url.trim(),
-      title: title == null || title.isEmpty ? 'SplendVPN' : title,
-      nodes: nodes.map((node) => node.toMap()).toList(),
-      uploadBytes: info['upload'] ?? 0,
-      downloadBytes: info['download'] ?? 0,
-      totalBytes: info['total'] ?? 0,
-      expiresAt: expires == null || expires == 0
-          ? null : DateTime.fromMillisecondsSinceEpoch(expires * 1000),
-      updateIntervalHours: int.tryParse(headers['profile-update-interval'] ?? ''),
-      updatedAt: DateTime.now(),
-    );
   }
 
   Map<String, int> _parseInfo(String value) {
