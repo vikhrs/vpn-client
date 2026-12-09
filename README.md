@@ -13,18 +13,18 @@ Flutter client for official SplendVPN subscriptions. Android is the first target
 Requirements: Flutter stable (Dart 3.8+), JDK 17, Android SDK/NDK, Go, Python 3, Git and Gradle 8.11.1.
 
 If the Android Gradle wrapper is not present yet, generate it once:
-\`\`\`bash
+```bash
 ./scripts/bootstrap_android_wrapper.sh
-\`\`\`
+```
 
 Build official upstream libXray AAR locally:
-\`\`\`bash
+```bash
 ./scripts/build_libxray_android.sh
 flutter pub get
 flutter analyze
 flutter test
 flutter build apk --release
-\`\`\`
+```
 APK: build/app/outputs/flutter-apk/app-release.apk. AAR is not committed; the script clones XTLS/libXray and runs its maintained build. Upstream explicitly does not guarantee API stability. Test on physical devices before release.
 
 ## Subscription JSON contract
