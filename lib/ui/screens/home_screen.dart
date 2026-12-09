@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:splend_vpn/data/models/server_node.dart';
 import 'package:splend_vpn/data/models/subscription.dart';
 import 'package:splend_vpn/data/services/api_service.dart';
+import 'package:splend_vpn/data/services/routing_settings.dart';
 import 'package:splend_vpn/data/services/split_tunnel_settings.dart';
 import 'package:splend_vpn/data/services/storage_service.dart';
 import 'package:splend_vpn/ui/screens/onboarding_screen.dart';
@@ -30,6 +31,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final _vpn = VpnChannel();
   final _builder = XrayConfigBuilder();
+  final _routingPreferences = RoutingModePreferences();
   late List<ServerNode> _nodes;
   ServerNode? _selected;
   bool _busy = false;
@@ -45,7 +47,36 @@ class _HomeScreenState extends State<HomeScreen> {
     _nodes = widget.subscription.nodes.whereType<Map>()
         .map((e) => ServerNode.fromMap(Map<String, dynamic>.from(e))).toList();
     _selected = _nodes.isEmpty ? null : _nodes.first;
+    _loadRoutingMode();
     _refresh(silent: true);
+  }
+
+  Future<void> _loadRoutingMode() async {
+    final enabled = await _routingPreferences.isRussiaBypassEnabled();
+    if (mounted) {
+      setState(() => _mode = enabled ? RoutingMode.bypassRussia : RoutingMode.global);
+    }
+  }
+
+  Future<void> _setRoutingMode(RoutingMode mode) async {
+    setState(() => _mode = mode);
+    try {
+      await _routingPreferences.setRussiaBypassEnabled(mode == RoutingMode.bypassRussia);
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Не удалось сохранить маршрутизацию: $error')),
+        );
+      }
+    }
+  }
+
+  Future<void> _openSettings() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+    );
+    await _loadRoutingMode();
   }
 
   @override
@@ -64,7 +95,7 @@ class _HomeScreenState extends State<HomeScreen> {
       widget.onSubscriptionChanged(value);
     } on Object catch (error) {
       if (!silent && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Обновление: ' + error.toString())));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Обновление: $error')));
       }
     }
   }
@@ -89,11 +120,15 @@ class _HomeScreenState extends State<HomeScreen> {
         if (!mounted) return;
         setState(() { _connected = true; _started = DateTime.now(); });
         _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-          if (mounted && _started != null) setState(() => _elapsed = DateTime.now().difference(_started!));
+          if (mounted && _started != null) {
+            setState(() => _elapsed = DateTime.now().difference(_started!));
+          }
         });
       }
     } on Object catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('VPN: ' + error.toString())));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('VPN: $error')));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -111,17 +146,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   String get _clock =>
-      _elapsed.inHours.toString().padLeft(2, '0') + ':' +
-      (_elapsed.inMinutes % 60).toString().padLeft(2, '0') + ':' +
-      (_elapsed.inSeconds % 60).toString().padLeft(2, '0');
+      '${_elapsed.inHours.toString().padLeft(2, '0')}:'
+      '${(_elapsed.inMinutes % 60).toString().padLeft(2, '0')}:'
+      '${(_elapsed.inSeconds % 60).toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('SplendVPN'), actions: [
-      IconButton(
-        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
-        icon: const Icon(Icons.tune),
-      ),
+      IconButton(onPressed: _openSettings, icon: const Icon(Icons.tune)),
       PopupMenuButton<String>(
         onSelected: (value) async {
           if (value == 'refresh') await _refresh();
@@ -150,10 +182,17 @@ class _HomeScreenState extends State<HomeScreen> {
       SegmentedButton<RoutingMode>(
         segments: const [
           ButtonSegment(value: RoutingMode.global, label: Text('Global')),
-          ButtonSegment(value: RoutingMode.bypassRussia, label: Text('Rule')),
+          ButtonSegment(value: RoutingMode.bypassRussia, label: Text('Россия напрямую')),
         ],
         selected: {_mode},
-        onSelectionChanged: (v) => setState(() => _mode = v.first),
+        onSelectionChanged: (value) => _setRoutingMode(value.first),
+      ),
+      const SizedBox(height: 6),
+      Text(
+        _mode == RoutingMode.bypassRussia
+            ? 'Российские сайты и IP-адреса идут напрямую, остальной трафик — через VPN.'
+            : 'Весь трафик направляется через VPN.',
+        style: Theme.of(context).textTheme.bodySmall,
       ),
       const SizedBox(height: 12),
       for (final node in _nodes) ServerTile(
