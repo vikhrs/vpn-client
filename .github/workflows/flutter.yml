@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# Keep only the newest push build for main; avoid a queue of obsolete builds.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   FLUTTER_VERSION: "3.50.2"
 
@@ -59,7 +64,11 @@ jobs:
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
-          # sdkmanager exits after accepting all licenses; with pipefail this can\n          # make the upstream yes process report SIGPIPE (141) and fail the job.\n          set +o pipefail\n          yes | "$SDKMANAGER" --licenses >/dev/null\n          set -o pipefail
+          # sdkmanager exits after accepting all licenses; yes may then get SIGPIPE.
+          # Disable pipefail only for this pipeline; sdkmanager's exit code remains checked.
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          set -o pipefail
           "$SDKMANAGER" --install \
             "platform-tools" \
             "platforms;android-36" \
