@@ -22,6 +22,7 @@ class MainActivity : FlutterActivity() {
             startTunnel(config)
             bridge?.invokeMethod("vpnStarted", null)
         } else {
+            SplendVpnService.state = "disconnected"
             bridge?.invokeMethod("vpnError", "VPN permission was not granted")
         }
     }
@@ -42,6 +43,7 @@ class MainActivity : FlutterActivity() {
                             startTunnel(config)
                             result.success(null)
                         } else {
+                            SplendVpnService.state = "authorizing"
                             pendingConfig = config
                             permissionLauncher.launch(permissionIntent)
                             result.success(null)
@@ -54,6 +56,14 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 "getVpnState" -> result.success(SplendVpnService.state)
+                "pingNode" -> {
+                    val config = call.argument<String>("xrayJson")
+                    if (config.isNullOrBlank()) result.error("INVALID_CONFIG", "Empty Xray config", null)
+                    else {
+                        try { result.success(SplendVpnService.pingConfig(config)) }
+                        catch (error: Throwable) { result.error("PING_FAILED", error.message, null) }
+                    }
+                }
                 "getInstalledApps" -> result.success(emptyList<Map<String, String>>())
                 else -> result.notImplemented()
             }
@@ -61,6 +71,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun startTunnel(config: String) {
+        SplendVpnService.state = "connecting"
         startForegroundService(Intent(this, SplendVpnService::class.java).apply {
             action = SplendVpnService.ACTION_START
             putExtra(SplendVpnService.EXTRA_CONFIG, config)
