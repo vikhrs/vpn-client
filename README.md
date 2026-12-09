@@ -3,14 +3,19 @@
 Flutter client for official SplendVPN subscriptions. Android is the first target.
 
 ## Project foundation
-- Strict URL allowlist: only https://splend-vpn.online:2096/spvpn/<ID>; validated before network access.
+- Strict allowlist: only https://splend-vpn.online:2096/spvpn/<ID>; checked before network access.
 - QR and clipboard onboarding; HTTPS JSON subscription retrieval and response-header parsing.
 - Xray JSON VLESS parsing, secure storage, eight themes and server-selection UI.
 - Android VpnService and official libXray API v3 integration bridge.
 - Windows/iOS scaffolds and build documentation.
 
 ## Build
-Requirements: Flutter stable (Dart 3.8+), JDK 17, Android SDK/NDK, Go, Python 3 and Git.
+Requirements: Flutter stable (Dart 3.8+), JDK 17, Android SDK/NDK, Go, Python 3, Git and Gradle 8.11.1.
+
+If the Android Gradle wrapper is not present yet, generate it once:
+\`\`\`bash
+./scripts/bootstrap_android_wrapper.sh
+\`\`\`
 
 Build official upstream libXray AAR locally:
 \`\`\`bash
