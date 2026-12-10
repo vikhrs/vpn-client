@@ -38,7 +38,7 @@ class SubscriptionApiService {
           },
         );
         final responseText = utf8.decode(errorBytes, allowMalformed: true)
-            .replaceAll(RegExp(r'\\s+'), ' ').trim();
+            .replaceAll(RegExp(r'\s+'), ' ').trim();
         final detail = responseText.isEmpty
             ? ''
             : ': ' + responseText.substring(0, responseText.length > 180 ? 180 : responseText.length);
