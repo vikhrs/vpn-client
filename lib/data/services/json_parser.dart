@@ -76,13 +76,6 @@ class SubscriptionJsonParser {
             'port': port,
             'users': [user],
           };
-          for (final key in ['packetEncoding']) {
-            if (settings.containsKey(key)) {
-              // This is a server-level VLESS option, not a user field.
-              server[key] = settings[key];
-            }
-          }
-
           settings
             ..remove('address')
             ..remove('port')
