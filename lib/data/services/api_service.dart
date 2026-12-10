@@ -45,7 +45,6 @@ class SubscriptionApiService {
       final hwid = await _getOrCreateHwid();
       final request = http.Request('GET', Uri.parse(url.trim()))
         ..headers['X-HWID'] = hwid
-        ..headers['X-Device-OS'] = _deviceOs
         ..headers['Accept'] = 'application/json, text/plain;q=0.9, */*;q=0.8'
         ..headers['User-Agent'] = 'SplendVPN/1.0.1'
         ..followRedirects = false;
@@ -110,11 +109,6 @@ class SubscriptionApiService {
     } finally {
       _client.close();
     }
-  }
-
-  static String get _deviceOs {
-    // Keep the HWID header mandatory on every supported platform.
-    return 'unknown';
   }
 
   Map<String, int> _parseInfo(String value) {
