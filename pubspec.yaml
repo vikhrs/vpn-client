@@ -1,7 +1,7 @@
 name: splend_vpn
 description: Official SplendVPN client
 publish_to: none
-version: 1.0.0+1
+version: 1.0.1+2
 environment:
   sdk: ">=3.13.0 <4.0.0"
 dependencies:
@@ -13,6 +13,7 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   shared_preferences: ^2.5.6
   url_launcher: ^6.3.2
+  permission_handler: ^12.0.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -24,11 +25,11 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "1796854155409.jpg"
+  image_path: "assets/icons/splendvpn.jpg"
   adaptive_icon_background: "#111318"
-  adaptive_icon_foreground: "1796854155409.jpg"
+  adaptive_icon_foreground: "assets/icons/splendvpn.jpg"
   remove_alpha_ios: true
   windows:
     generate: true
-    image_path: "1796854155409.jpg"
+    image_path: "assets/icons/splendvpn.jpg"
     icon_size: 48

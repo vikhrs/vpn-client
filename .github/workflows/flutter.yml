@@ -153,6 +153,8 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
       - run: flutter create --platforms=ios,windows .
+      - name: Set iOS camera permission description
+        run: /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'SplendVPN uses the camera to scan subscription QR codes.'" ios/Runner/Info.plist
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
       - run: flutter build ipa --release --no-codesign
