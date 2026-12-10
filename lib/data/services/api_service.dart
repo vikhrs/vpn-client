@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:math';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:splend_vpn/core/constants.dart';
 import 'package:splend_vpn/core/utils/url_validator.dart';
@@ -6,8 +8,31 @@ import 'package:splend_vpn/data/models/subscription.dart';
 import 'package:splend_vpn/data/services/json_parser.dart';
 
 class SubscriptionApiService {
-  SubscriptionApiService({http.Client? client}) : _client = client ?? http.Client();
+  SubscriptionApiService({
+    http.Client? client,
+    FlutterSecureStorage? secureStorage,
+    Future<String> Function()? hwidProvider,
+  })  : _client = client ?? http.Client(),
+        _secureStorage = secureStorage ?? const FlutterSecureStorage(),
+        _hwidProvider = hwidProvider;
   final http.Client _client;
+  final FlutterSecureStorage _secureStorage;
+  final Future<String> Function()? _hwidProvider;
+  static const String _hwidStorageKey = 'splendvpn.device.hwid.v1';
+
+  Future<String> _getOrCreateHwid() async {
+    if (_hwidProvider != null) return _hwidProvider();
+    final stored = await _secureStorage.read(key: _hwidStorageKey);
+    if (stored != null && stored.isNotEmpty) return stored;
+
+    final random = Random.secure();
+    final hwid = List<String>.generate(
+      16,
+      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
+    await _secureStorage.write(key: _hwidStorageKey, value: hwid);
+    return hwid;
+  }
   final _validator = const SubscriptionUrlValidator();
   final _parser = SubscriptionJsonParser();
   static const int _maxResponseBytes = 5 * 1024 * 1024;
@@ -17,7 +42,10 @@ class SubscriptionApiService {
       throw const FormatException(AppConstants.unsupportedSubscriptionMessage);
     }
     try {
+      final hwid = await _getOrCreateHwid();
       final request = http.Request('GET', Uri.parse(url.trim()))
+        ..headers['X-HWID'] = hwid
+        ..headers['X-Device-OS'] = _deviceOs
         ..headers['Accept'] = 'application/json, text/plain;q=0.9, */*;q=0.8'
         ..headers['User-Agent'] = 'SplendVPN/1.0.1'
         ..followRedirects = false;
@@ -82,6 +110,11 @@ class SubscriptionApiService {
     } finally {
       _client.close();
     }
+  }
+
+  static String get _deviceOs {
+    // Keep the HWID header mandatory on every supported platform.
+    return 'unknown';
   }
 
   Map<String, int> _parseInfo(String value) {
