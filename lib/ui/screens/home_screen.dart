@@ -153,9 +153,9 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('SplendVPN'), actions: [
-      IconButton(onPressed: _openSettings, icon: const Icon(Icons.tune)),
       PopupMenuButton<String>(
         onSelected: (value) async {
+          if (value == 'settings') await _openSettings();
           if (value == 'refresh') await _refresh();
           if (value == 'replace') {
             await Navigator.push(context, MaterialPageRoute(builder: (_) =>
@@ -164,6 +164,9 @@ class _HomeScreenState extends State<HomeScreen> {
           if (value == 'delete') await widget.onDeleteSubscription();
         },
         itemBuilder: (_) => const [
+          PopupMenuItem(value: 'settings', child: ListTile(
+            contentPadding: EdgeInsets.zero, leading: Icon(Icons.tune), title: Text('Настройки'),
+          )),
           PopupMenuItem(value: 'refresh', child: Text('Обновить подписку')),
           PopupMenuItem(value: 'replace', child: Text('Заменить подписку')),
           PopupMenuItem(value: 'delete', child: Text('Удалить подписку')),

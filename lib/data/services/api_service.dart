@@ -18,15 +18,34 @@ class SubscriptionApiService {
     }
     try {
       final request = http.Request('GET', Uri.parse(url.trim()))
-        ..headers['Accept'] = 'application/json'
+        ..headers['Accept'] = 'application/json, text/plain;q=0.9, */*;q=0.8'
+        ..headers['User-Agent'] = 'SplendVPN/1.0.1'
         ..followRedirects = false;
       final streamed = await _client.send(request).timeout(AppConstants.requestTimeout);
 
       if (streamed.statusCode >= 300 && streamed.statusCode < 400) {
-        throw const FormatException('Перенаправления для подписок запрещены.');
+        throw FormatException(
+          'Сервер подписки вернул HTTP ${streamed.statusCode} (перенаправление). '
+          'Проверьте адрес подписки.',
+        );
       }
       if (streamed.statusCode != 200) {
-        throw Exception('Ошибка сервера подписки: HTTP ' + streamed.statusCode.toString());
+        final errorBytes = await streamed.stream.take(1).fold<List<int>>(
+          <int>[],
+          (buffer, chunk) {
+            buffer.addAll(chunk.take(512));
+            return buffer;
+          },
+        );
+        final responseText = utf8.decode(errorBytes, allowMalformed: true)
+            .replaceAll(RegExp(r'\\s+'), ' ').trim();
+        final detail = responseText.isEmpty
+            ? ''
+            : ': ' + responseText.substring(0, responseText.length > 180 ? 180 : responseText.length);
+        throw FormatException(
+          'Ошибка сервера подписки: HTTP ${streamed.statusCode} '
+          '${streamed.reasonPhrase ?? ''}$detail',
+        );
       }
       final declaredLength = streamed.contentLength;
       if (declaredLength != null && declaredLength > _maxResponseBytes) {

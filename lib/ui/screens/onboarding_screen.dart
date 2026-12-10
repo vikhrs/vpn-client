@@ -7,7 +7,6 @@ import 'package:splend_vpn/data/models/subscription.dart';
 import 'package:splend_vpn/data/services/api_service.dart';
 import 'package:splend_vpn/data/services/storage_service.dart';
 import 'package:splend_vpn/ui/screens/qr_scanner_screen.dart';
-import 'package:splend_vpn/ui/screens/settings_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({required this.storage, required this.onSaved, super.key});
@@ -22,7 +21,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _validator = const SubscriptionUrlValidator();
 
   void _message(String value) {
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(value), duration: const Duration(seconds: 5)),
+    );
+  }
+
+  Future<void> _showError(String value) async {
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Не удалось добавить подписку'),
+        content: SingleChildScrollView(child: SelectableText(value)),
+        actions: [TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('Закрыть'),
+        )],
+      ),
+    );
   }
 
   Future<void> _add(String input) async {
@@ -38,7 +54,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       widget.onSaved(subscription);
       if (Navigator.of(context).canPop()) Navigator.of(context).pop();
     } on Object catch (error) {
-      _message(error.toString());
+      await _showError(error.toString());
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -65,13 +81,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('SplendVPN'),
-      actions: [IconButton(
-        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
-        icon: const Icon(Icons.tune),
-      )],
-    ),
+    appBar: AppBar(title: const Text('SplendVPN')),
     body: SafeArea(child: Center(child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 480),
       child: ListView(padding: const EdgeInsets.all(24), children: [
