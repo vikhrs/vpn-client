@@ -9,14 +9,14 @@ class SubscriptionUrlValidator {
     if (uri == null ||
         uri.scheme != 'https' ||
         uri.host.toLowerCase() != AppConstants.subscriptionHost ||
-        uri.port != AppConstants.subscriptionPort ||
+        uri.port != 443 ||
         uri.userInfo.isNotEmpty ||
         uri.hasQuery ||
         uri.hasFragment ||
         uri.pathSegments.length != 2 ||
-        uri.pathSegments.first != 'spvpn') return false;
+        uri.pathSegments.first != 'sub') return false;
     final id = uri.pathSegments[1];
-    return _id.hasMatch(id) && uri.path == '/spvpn/' + id;
+    return _id.hasMatch(id) && uri.path == '/sub/' + id;
   }
 
   String? validate(String input) =>

@@ -86,32 +86,44 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       constraints: const BoxConstraints(maxWidth: 480),
       child: ListView(padding: const EdgeInsets.all(24), children: [
         const SizedBox(height: 28),
-        Icon(Icons.shield_moon_rounded, size: 76, color: Theme.of(context).colorScheme.primary),
+        Center(child: CircleAvatar(
+          radius: 38,
+          backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.14),
+          child: Text(
+            'S',
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.primary,
+              fontSize: 48,
+              fontWeight: FontWeight.w800,
+              height: 1,
+            ),
+          ),
+        )),
         const SizedBox(height: 24),
         Text('Добро пожаловать в SplendVPN',
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
         const SizedBox(height: 12),
         const Text(
-          'Быстрый и стабильный VPN-клиент на базе современного ядра Xray для безопасного и свободного доступа в интернет.',
+          'Добавьте ссылку на подписку или отсканируйте QR-код. После подключения вы сможете выбрать сервер и настроить соединение.',
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 20),
         Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [
-          const Text('Где получить подписку?'),
-          TextButton(onPressed: () => _open(AppConstants.websiteUrl), child: const Text('Купить на сайте')),
-          TextButton(onPressed: () => _open(AppConstants.telegramBotUrl), child: const Text('Получить в Telegram')),
+          const Text('Получить подписку'),
+          TextButton(onPressed: () => _open(AppConstants.websiteUrl), child: const Text('Открыть сайт SplendVPN')),
+          TextButton(onPressed: () => _open(AppConstants.telegramBotUrl), child: const Text('Открыть Telegram-бота')),
         ]))),
         const SizedBox(height: 18),
         FilledButton.icon(
           onPressed: _busy ? null : _scan,
-          icon: const Icon(Icons.qr_code_scanner), label: const Text('QR'),
+          icon: const Icon(Icons.qr_code_scanner), label: const Text('Сканировать QR-код'),
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
         ),
         const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: _busy ? null : _clipboard,
-          icon: const Icon(Icons.content_paste), label: const Text('Из буфера обмена'),
+          icon: const Icon(Icons.content_paste), label: const Text('Вставить ссылку из буфера'),
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54)),
         ),
         if (_busy) const Padding(

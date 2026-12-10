@@ -4,16 +4,16 @@ import 'package:splend_vpn/core/utils/url_validator.dart';
 void main() {
   const validator = SubscriptionUrlValidator();
 
-  test('accepts an official SplendVPN subscription URL', () {
+  test('accepts the website subscription URL format', () {
     expect(
-      validator.isValid('https://splend-vpn.online:2096/spvpn/demo_123'),
+      validator.isValid('https://splend-vpn.online/sub/demo_123'),
       isTrue,
     );
   });
 
-  test('rejects other domains and URL forms', () {
-    expect(validator.isValid('https://example.com:2096/spvpn/demo'), isFalse);
-    expect(validator.isValid('http://splend-vpn.online:2096/spvpn/demo'), isFalse);
+  test('rejects other domains and unsupported URL forms', () {
+    expect(validator.isValid('https://example.com/sub/demo'), isFalse);
+    expect(validator.isValid('http://splend-vpn.online/sub/demo'), isFalse);
     expect(validator.isValid('https://splend-vpn.online/spvpn/demo'), isFalse);
     expect(validator.isValid('vless://demo'), isFalse);
   });
